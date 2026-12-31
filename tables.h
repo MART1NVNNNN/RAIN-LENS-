@@ -1,0 +1,66 @@
+// Written by gen.py from rows.py and RainLens.fx
+#pragma once
+static const char *const CB_NAMES[] = {"RL_Menu", "RL_Foe", "Opacity", "Bend", "Soft", "Round", "DotBend", "DotSoft", "DotRing", "EdgeBlur", "Spectrum", "Shine", "EdgeDark", "Light", "Mist", "RL_Wet", "RL_Show", "RL_Speed", "KeepMap"};
+static const unsigned char CB_SIZES[] = {4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+enum Key { K_Enabled, K_Opacity, K_VehicleOnly, K_FirstPerson, K_Shelter, K_KeepMap, K_Classic, K_Amount, K_DropSize, K_Variety, K_Space, K_Round, K_Bend, K_Soft, K_Runs, K_Life, K_Pull, K_Stretch, K_Trails, K_Sway, K_CentreY, K_Streaks, K_StreakAmount, K_StreakLength, K_StreakPower, K_EdgeBlur, K_Nfs, K_DotAmount, K_DotSize, K_DotTime, K_DotPower, K_DotBend, K_DotSoft, K_DotRing, K_Spectrum, K_Shine, K_EdgeDark, K_Light, K_Mist, K_WetSpeed, K_DrySpeed, K_Steady, K_SteadyAt, K_Road, K_RoadWet, K_RoadPuddles, K_RoadIn, K_RoadOut, K_TestRain, K_TestSpeed, COUNT };
+struct Row { const char *key, *en, *vi, *tipEn, *tipVi; float def, lo, hi; char kind; unsigned char page; bool fx; };
+static const Row ROWS[COUNT] = {
+    {"Enabled", "Rain Lens", "Bật Rain Lens", "The whole effect.", "Bật tắt toàn bộ hiệu ứng.", 1.0f, 0.0f, 1.0f, 's', 0, false},
+    {"Opacity", "Overall strength", "Độ rõ tổng thể", "How clearly all the water shows.", "Nước hiện rõ hay mờ.", 1.0f, 0.0f, 1.0f, 'p', 0, true},
+    {"VehicleOnly", "Only in a vehicle", "Chỉ hiện khi ngồi xe", "On foot the lens stays dry.", "Đi bộ ở ngoài thì không có giọt nước.", 0.0f, 0.0f, 1.0f, 's', 0, false},
+    {"FirstPerson", "Also in first person", "Hiện cả góc nhìn thứ nhất", "Off: the lens stays clear in first person.", "Tắt thì góc nhìn thứ nhất luôn sạch.", 0.0f, 0.0f, 1.0f, 's', 0, false},
+    {"Shelter", "Dry under a roof", "Khô khi có mái che", "No new drops in tunnels, garages and buildings.", "Vào hầm, gara, trong nhà thì nước khô dần.", 1.0f, 0.0f, 1.0f, 's', 0, false},
+    {"KeepMap", "Keep the map clear", "Chừa bản đồ", "No drops over the minimap.", "Không có giọt nào đè lên bản đồ nhỏ.", 1.0f, 0.0f, 1.0f, 's', 0, true},
+    {"Classic", "Drops on the lens", "Giọt trên kính", "Small beads of water that sit on the lens.", "Hạt nước tròn đọng trên kính.", 1.0f, 0.0f, 1.0f, 's', 1, false},
+    {"Amount", "Amount of rain", "Lượng mưa", "How many drops sit on the lens.", "Nhiều hay ít giọt.", 0.6f, 0.0f, 1.0f, 'p', 1, false},
+    {"DropSize", "Drop size", "Cỡ giọt", "From drizzle to big drops.", "Từ li ti tới to.", 1.0f, 0.4f, 2.5f, 'p', 1, false},
+    {"Variety", "Mixed sizes", "Giọt to nhỏ lẫn lộn", "0%: all the same size.", "0% là mọi giọt bằng nhau.", 0.6f, 0.0f, 1.0f, 'p', 1, false},
+    {"Space", "Space between drops", "Khoảng cách giọt", "How far apart the drops keep.", "Các giọt cách nhau bao xa.", 0.35f, 0.0f, 1.0f, 'p', 1, false},
+    {"Round", "Roundness", "Độ tròn", "100%: perfect beads. Less: natural shapes.", "100% tròn vo, thấp hơn thì méo tự nhiên.", 0.7f, 0.0f, 1.0f, 'p', 1, true},
+    {"Bend", "Bend of the picture", "Độ bẻ hình", "How strongly a drop bends what is behind it.", "Giọt bẻ cong cảnh phía sau nhiều hay ít.", 0.6f, 0.0f, 1.0f, 'p', 1, true},
+    {"Soft", "Softness", "Độ mềm", "0%: sharp like glass.", "0% là nét như thủy tinh.", 0.12f, 0.0f, 1.0f, 'p', 1, true},
+    {"Runs", "Drops run down", "Giọt chảy xuống", "How easily big drops slide down when you stand still.", "Giọt to dễ chảy xuống khi đứng yên.", 0.6f, 0.0f, 1.0f, 'p', 1, false},
+    {"Life", "Time on the lens", "Thời gian đọng", "How long a drop stays.", "Giọt nằm lại bao lâu.", 12.0f, 3.0f, 30.0f, 't', 1, false},
+    {"Pull", "Pull to the edges", "Lực hút ra rìa", "How hard speed drags the water outwards.", "Chạy nhanh thì nước bị kéo ra rìa mạnh cỡ nào.", 0.7f, 0.0f, 1.5f, 'p', 2, false},
+    {"Stretch", "Stretch", "Kéo dài giọt", "How long a moving drop becomes.", "Giọt đang bay dài ra bao nhiêu.", 0.6f, 0.0f, 1.5f, 'p', 2, false},
+    {"Trails", "Trails", "Vệt nước để lại", "Small drops left behind a moving one.", "Hạt nhỏ rớt lại sau giọt đang chạy.", 0.45f, 0.0f, 1.0f, 'p', 2, false},
+    {"Sway", "Sway in turns", "Tạt ngang khi cua", "The water swings to the side when the camera turns.", "Bẻ cua thì nước tạt sang bên.", 0.2f, 0.0f, 1.5f, 'p', 2, false},
+    {"CentreY", "Height of the centre", "Tâm hút cao thấp", "Where the water flies away from: 0% top, 100% bottom of the screen.", "Nước bay ra từ đâu: 0% là đỉnh, 100% là đáy màn hình.", 0.5f, 0.2f, 0.8f, 'p', 2, false},
+    {"Streaks", "Speed streaks", "Vệt nước lao nhanh", "Thin streaks that shoot outwards at speed.", "Tia nước mảnh bắn ra rìa khi chạy nhanh.", 0.0f, 0.0f, 1.0f, 's', 2, false},
+    {"StreakAmount", "Amount of streaks", "Lượng vệt", "", "", 0.5f, 0.0f, 1.0f, 'p', 2, false},
+    {"StreakLength", "Length of streaks", "Độ dài vệt", "", "", 0.5f, 0.0f, 1.0f, 'p', 2, false},
+    {"StreakPower", "Strength of streaks", "Độ rõ vệt", "", "", 0.6f, 0.0f, 1.0f, 'p', 2, false},
+    {"EdgeBlur", "Blur at the edges", "Nhòe rìa màn hình", "Smears the edges at speed.", "Chạy nhanh thì rìa màn hình nhòe nhẹ.", 0.12f, 0.0f, 1.0f, 'p', 2, true},
+    {"Nfs", "NFS style", "Kiểu NFS", "Big soft discs that come and go. Works together with the drops.", "Đĩa tròn to mờ lâu lâu hiện lên. Chạy chung với giọt được.", 1.0f, 0.0f, 1.0f, 's', 3, false},
+    {"DotAmount", "Amount", "Số lượng", "How often they appear.", "Hiện nhiều hay ít.", 0.6f, 0.0f, 1.0f, 'p', 3, false},
+    {"DotSize", "Size", "Cỡ đĩa", "", "", 1.0f, 0.3f, 2.5f, 'p', 3, false},
+    {"DotTime", "Time on screen", "Thời gian hiện", "", "", 2.4f, 0.5f, 8.0f, 't', 3, false},
+    {"DotPower", "Strength", "Độ rõ", "", "", 0.75f, 0.0f, 1.0f, 'p', 3, false},
+    {"DotBend", "Bend of the picture", "Độ bẻ hình", "", "", 0.4f, 0.0f, 1.0f, 'p', 3, true},
+    {"DotSoft", "Softness", "Độ mờ bên trong", "", "", 0.5f, 0.0f, 1.0f, 'p', 3, true},
+    {"DotRing", "Bright rim", "Viền sáng", "", "", 0.5f, 0.0f, 1.5f, 'p', 3, true},
+    {"Spectrum", "Light spectrum", "Tán sắc cầu vồng", "Splits light into colours at the rim of a drop.", "Ánh sáng tách màu ở viền giọt.", 0.5f, 0.0f, 1.5f, 'p', 4, true},
+    {"Shine", "Shine", "Độ bóng", "The bright spot on a drop.", "Đốm sáng trên giọt.", 0.5f, 0.0f, 1.5f, 'p', 4, true},
+    {"EdgeDark", "Dark rim", "Viền tối", "", "", 0.6f, 0.0f, 1.0f, 'p', 4, true},
+    {"Light", "Brightness of drops", "Độ sáng của giọt", "", "", 1.1f, 0.5f, 2.0f, 'p', 4, true},
+    {"Mist", "Misty glass", "Kính mờ hơi nước", "", "", 0.0f, 0.0f, 1.0f, 'p', 4, true},
+    {"WetSpeed", "Gets wet", "Tốc độ ướt", "How fast the rain covers the lens.", "Mưa phủ kính nhanh hay chậm.", 0.7f, 0.1f, 1.0f, 'p', 4, false},
+    {"DrySpeed", "Dries", "Tốc độ khô", "How fast the lens clears after the rain.", "Hết mưa thì khô nhanh hay chậm.", 0.4f, 0.1f, 1.0f, 'p', 4, false},
+    {"Steady", "Steady brightness", "Giữ sáng đều", "Holds back the game's automatic exposure, which darkens or brightens the picture as you drive.", "Ghìm chế độ tự chỉnh sáng của game: chạy nhanh hình không tối hay sáng dần.", 0.0f, 0.0f, 1.0f, 'p', 4, false},
+    {"SteadyAt", "Brightness to hold", "Mức sáng giữ lại", "How bright the held picture is. Only with Steady brightness.", "Hình được giữ ở mức sáng nào. Đi cùng Giữ sáng đều.", 0.5f, 0.0f, 1.0f, 'p', 4, false},
+    {"Road", "Wet roads", "Đường ướt khi mưa", "The road gets really wet in the rain and dries slowly after it.", "Mưa là mặt đường ướt thật, tạnh mưa thì khô từ từ.", 1.0f, 0.0f, 1.0f, 's', 5, false},
+    {"RoadWet", "How wet", "Độ ướt mặt đường", "How dark and shiny the road becomes.", "Mặt đường sậm và bóng cỡ nào.", 1.0f, 0.0f, 1.0f, 'p', 5, false},
+    {"RoadPuddles", "Puddles", "Vũng nước", "Standing water. Tyres grip a little less on it.", "Nước đọng trên đường. Bánh xe bám kém hơn một chút.", 0.85f, 0.0f, 1.0f, 'p', 5, false},
+    {"RoadIn", "Time to get wet", "Ướt trong bao lâu", "How many seconds of rain it takes.", "Mưa bao nhiêu giây thì đường ướt hẳn.", 20.0f, 1.0f, 120.0f, 't', 5, false},
+    {"RoadOut", "Time to dry", "Khô trong bao lâu", "How long the road stays wet after the rain.", "Tạnh mưa bao nhiêu giây thì đường khô.", 180.0f, 5.0f, 600.0f, 't', 5, false},
+    {"TestRain", "Test rain", "Mưa thử", "Rain without waiting for the weather. Not saved.", "Có mưa ngay, khỏi chờ trời. Không lưu lại.", 0.0f, 0.0f, 1.0f, 'p', 6, false},
+    {"TestSpeed", "Test speed", "Tốc độ thử", "Pretends that you drive this fast. Not saved.", "Giả như đang chạy tốc độ này. Không lưu lại.", 0.0f, 0.0f, 1.25f, 'k', 6, false},
+};
+static const char *const TABS[7][2] = {{"General", "Chung"}, {"Drops", "Giọt mưa"}, {"Speed", "Tốc độ"}, {"NFS", "NFS"}, {"Light", "Ánh sáng"}, {"Road", "Đường"}, {"Test", "Thử"}};
+struct Preset { const char *en, *vi; struct { Key k; float v; } set[14]; int n; };
+static const Preset PRESETS[] = {
+    {"GTA 5", "GTA 5", {{}}, 0},
+    {"Drizzle", "Mưa nhẹ", {{K_Amount, 0.35f}, {K_DropSize, 0.8f}, {K_Space, 0.5f}, {K_DotAmount, 0.35f}, {K_DotPower, 0.6f}}, 5},
+    {"Heavy", "Mưa lớn", {{K_Amount, 0.95f}, {K_DropSize, 1.25f}, {K_Variety, 0.85f}, {K_Space, 0.12f}, {K_Runs, 0.9f}, {K_Trails, 0.7f}, {K_DotAmount, 0.85f}, {K_Pull, 1.0f}, {K_Streaks, 1.0f}, {K_StreakAmount, 0.4f}, {K_EdgeBlur, 0.2f}, {K_Mist, 0.08f}}, 12},
+    {"Racing", "Đua xe", {{K_Amount, 0.35f}, {K_Space, 0.5f}, {K_DotAmount, 1.0f}, {K_DotSize, 1.25f}, {K_DotPower, 0.85f}, {K_DotRing, 0.55f}, {K_Pull, 1.0f}, {K_Stretch, 0.9f}, {K_Streaks, 1.0f}, {K_EdgeBlur, 0.25f}}, 10},
+};
