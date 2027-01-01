@@ -1,6 +1,6 @@
 # 🌧️ Rain Lens
 
-![Rain Lens](docs/rainlens-banner.jpg)
+![Rain Lens](rainlens-banner.jpg)
 
 🌧️ Raindrops on the camera and really wet roads for GTA VI on PC (offline ports). By Martin Phạm.
 
@@ -8,7 +8,13 @@
 
 🖼️ *The banner is drawn by the mod's own rain on a test picture. It is not a game screenshot.*
 
-![The menu in English](docs/menu-english.png)
+![In game](RainLens_1_night_city.jpg)
+
+![In game](RainLens_2_night_stop.jpg)
+
+![In game](RainLens_3_on_foot.jpg)
+
+![The menu in English](menu-english.png)
 
 ## ✨ What it does
 
@@ -30,17 +36,18 @@
 
 - 🎮 GTA VI Xbox build **1.0.2.1** on a PC port
 - 🪝 **[ViceHook](https://github.com/0x000NULL/vicehook/releases)** in the game's `mods` folder. It comes with Kerosene too
+- 🤝 Or **VISE** 1.2.5 or newer, which brings its own ViceHook
 - 🎨 ReShade: **optional**
 
 ## 📥 Install
 
 1. 🛑 Close the game and its launcher.
-2. 📦 Extract the whole zip.
+2. 📦 Download the zip from **[Releases](https://github.com/MART1NVNNNN/RAIN-LENS-/releases/latest)** and extract all of it.
 3. ▶️ Run `INSTALL_RAINLENS.bat`. It looks for the game. With several copies, type the number of the one you want.
 4. 📂 If it finds nothing, drag the game's `mods` folder onto `INSTALL_RAINLENS.bat`.
 5. 🌧️ Start the game and press `Ctrl` + `\` to see it right away, then `\` for the menu.
 
-- ✋ By hand: copy `files/RainLens.asi` into the game's `mods` folder. With ReShade, also copy `files/RainLens.fx` into `reshade-shaders/Shaders`.
+- ✋ By hand: from the zip, copy `files/RainLens.asi` into the game's `mods` folder. With ReShade, also copy `files/RainLens.fx` into `reshade-shaders/Shaders`.
 
 ## 🎮 How to use it
 
@@ -57,6 +64,7 @@
 - 🛞 Puddles take a little grip away from the tyres. Lower **Road > Puddles** if you do not want that.
 - 🎬 If a mission or another menu sets the ground wetness, Rain Lens leaves it alone.
 - 👁️ First person is clear by default. Turn on **General > Also in first person** to see drops there.
+- 🤝 With VISE and frame generation: VISE has to draw in the game's picture for this mod, so it may switch frame generation off. No drops? Set `frame_gen_compat = auto` in `vise.ini`.
 - 📝 Something wrong? Send `RainLens.log` from the `mods` folder.
 
 ## 🧪 Tested
@@ -76,5 +84,5 @@
 
 - 💬 Questions and bug reports: [Discord](https://discord.gg/yZSrn2qQXQ)
 - ☕ Like the mod? [Support it on Ko-fi](https://ko-fi.com/mart1nvn)
-- 🧑‍💻 The source is in `source`, how to build it is in `source/BUILD.md`
+- 🧑‍💻 The source is on this page, how to build it is in [BUILD.md](BUILD.md)
 - 🙏 Credits: [CREDITS.md](CREDITS.md)

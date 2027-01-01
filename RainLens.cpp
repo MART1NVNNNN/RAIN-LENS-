@@ -1,4 +1,4 @@
-// RainLens 1.0.0 by Martin Pham. Rain on the camera lens for GTA VI PC ports. GPL-3.0-or-later.
+// RainLens 1.1.1 by Martin Pham. Rain on the camera lens for GTA VI PC ports. GPL-3.0-or-later.
 // A ViceHook/VISE script reads the weather, the camera and the car; sim.h moves the drops. They are drawn by RainLens.fx where
 // ReShade runs, and by fx12.h straight on the game's picture where it does not. tables.h (settings, words, shader) comes from gen.py.
 #define ImTextureID ImU64
@@ -16,12 +16,13 @@
 #include "tables.h"
 #include "sim.h"
 #include "fx12.h"
+#include "own12.h"
 #include "input.h"
 #include "qr.h"
 #include "road.h"
 enum { TEST = 6, TABN = 7 };     // the pages: the last one is Test, which is never saved
 using namespace reshade::api;
-#define VERSION "1.0.0"
+#define VERSION "1.1.1"
 extern "C" __declspec(dllexport) const char *NAME = "Rain Lens";
 extern "C" __declspec(dllexport) const char *DESCRIPTION = "Rain on the camera lens and really wet roads.";
 
@@ -97,8 +98,11 @@ static void Rim(float x, float y, float w, float h, float rad, uint32_t c) {
     if (vh.grad) { vh.grad(X(x), y / 1080, X(w), h / 1080, c, c, 0, rad / 1080, 1.f / 1080); return; }
     vh.rect(X(x + rad), y / 1080, X(w - 2 * rad), 1.f / 1080, c); vh.rect(X(x + rad), (y + h - 1) / 1080, X(w - 2 * rad), 1.f / 1080, c); vh.rect(X(x), (y + rad) / 1080, X(1), (h - 2 * rad) / 1080, c); vh.rect(X(x + w - 1), (y + rad) / 1080, X(1), (h - 2 * rad) / 1080, c);
 }
-static void Txt(const char *t, float x, float mid, float size, uint32_t c, int al = 0) { vh.text(t, X(x), (mid - size * 0.68f) / 1080, size * 1.33f / 1080, c, al); }   // size as in a font, mid the middle of the line
+static void Txt(const char *t, float x, float mid, float size, uint32_t c, int al = 0) { vh.text(t, X(x), (mid - size * 0.97f) / 1080, size * 1.33f / 1080, c, al); }   // size as in a font, mid the middle of the line
 static float Wide(const char *t, float size) { return vh.width ? vh.width(t, size * 1.33f / 1080) * 1080 * g_aspect : (float)strlen(t) * size * 0.52f; }
+static void Tip(const char *t, float x, float mid, float w) {      // one line, or two when it is longer than the panel
+    float z = 14; if (Wide(t, z) <= w) { Txt(t, x, mid, z, cText); return; } char b[400];
+    for (;; z -= 0.5f) { int cut = 0; for (int i = 0; t[i] && i < 399; i++) if (t[i] == ' ') { memcpy(b, t, i); b[i] = 0; if (Wide(b, z) > w) break; cut = i; } if (!cut || (Wide(t + cut + 1, z) > w && z > 10)) { if (z > 10) continue; } memcpy(b, t, cut); b[cut] = 0; Txt(b, x, mid - 9, z, cText); Txt(t + cut + (cut > 0), x, mid + 10, z, cText); return; } }
 enum { iTabs = -1, iPreset = -2, iLanguage = -3, iMode = -4, iDiscord = -5, iKofi = -6, iQr = -7 }; static std::atomic<bool> g_qr{false}; static constexpr float QX = PX + PW + 12, QM = 9, QW = 41 * QM + 48, QH = QW + 118;      // the QR code: for supporters in Vietnam, so only in Vietnamese
 static DWORD WINAPI OpenThread(LPVOID u) { CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); ShellExecuteW(nullptr, L"open", (LPCWSTR)u, nullptr, nullptr, SW_SHOWNORMAL); CoUninitialize(); return 0; }
 static void Open(int i) {      // only when the player presses Enter on the row; the page opens in the browser, behind the game
@@ -152,7 +156,8 @@ static void Menu() {
     if (err) { snprintf(b, sizeof b, "%s%.90s", L ? "Không vẽ được: " : "Can't draw: ", err); Txt(b, LF, PY + 58, 13.5f, cErr); }
     else if (mode != NONE && now - g_drawn > 3 && now - g_modeAt > 8) Txt(L ? "Bản game này không cho vẽ lên khung hình" : "This port does not let Rain Lens reach its picture", LF, PY + 58, 13.5f, cErr);
     else { snprintf(b, sizeof b, L ? "Mưa %d%%     Kính ướt %d%%     %d km/h%s" : "Rain %d%%     Lens %d%%     %d km/h%s", (int)(g_rain * 100 + .5f), (int)(g_wetNow * 100 + .5f), (int)(g_speed * 160), g_roof ? (L ? "     Có mái che" : "     Under a roof") : g_fp ? (L ? "     Góc nhìn thứ nhất" : "     First person") : ""); Txt(b, LF, PY + 58, 13.5f, cText); }
-    float x = LF - 8; for (int t = 0; t < TABN; t++) { const float w = Wide(TABS[t][L], 14.5f) + 22; const bool h = In(x, PY + 78, w, 30); if (h && mo.hit) { g_tab = t; g_sel = 1; Items(); } if (h && t != g_tab) Box(x, PY + 78, w, 30, 15, 0xF8FAFF14); if (t == g_tab) { Box(x, PY + 78, w, 30, 15, 0xF8FAFF26); Rim(x, PY + 78, w, 30, 15, g_items[g_sel] == iTabs ? cAcc : 0xF8FAFF66); } Txt(TABS[t][L], x + w / 2, PY + 93, 14.5f, t == g_tab ? cWhite : cDim, 1); x += w + 2; }
+    float x = LF - 8, all = 0; for (auto &t : TABS) all += Wide(t[L], 14.5f); const float gap = Clamp((PW - 32 - all) / TABN - 2, 4, 22);      // both rows shrink their gaps to stay inside the panel
+    for (int t = 0; t < TABN; t++) { const float w = Wide(TABS[t][L], 14.5f) + gap; const bool h = In(x, PY + 78, w, 30); if (h && mo.hit) { g_tab = t; g_sel = 1; Items(); } if (h && t != g_tab) Box(x, PY + 78, w, 30, 15, 0xF8FAFF14); if (t == g_tab) { Box(x, PY + 78, w, 30, 15, 0xF8FAFF26); Rim(x, PY + 78, w, 30, 15, g_items[g_sel] == iTabs ? cAcc : 0xF8FAFF66); } Txt(TABS[t][L], x + w / 2, PY + 93, 14.5f, t == g_tab ? cWhite : cDim, 1); x += w + 2; }
     Box(PX, TOP - 14, PW, 1, 0, cLine); float y = TOP - 4;
     for (int n = 1; n < g_n; n++, y += PITCH) {
         const int i = g_items[n]; const bool sel = n == g_sel; const float mid = y + PITCH / 2;
@@ -173,9 +178,10 @@ static void Menu() {
         Format(b, sizeof b, i); Txt(b, RT, mid, r.kind == 'k' ? 14 : 16, off ? cDim : sel ? cAcc : cWhite, 2);
     }
     y = PY + PH - 104; const int i = g_items[g_sel]; Box(PX, y, PW, 1, 0, cLine);
-    Txt(i == iTabs ? (L ? "Trái, phải để đổi trang. Phím Tab cũng được." : "Left and right change the page. So does the Tab key.") : i == iMode ? (L ? "Chỉ giọt nước, chỉ đĩa tròn NFS, hoặc cả hai cùng lúc." : "Only drops, only the round NFS discs, or both at once.") : i == iPreset ? (L ? "Bốn kiểu pha sẵn, chọn xong vẫn chỉnh tiếp được." : "Four ready mixes. Every slider can be changed after.") : i == iLanguage ? "English / Tiếng Việt" : i == iDiscord ? (L ? "Hỏi đáp, báo lỗi, bản mới. Mở trong trình duyệt." : "Help, bug reports and new versions. Opens in your browser.") : i == iQr ? "Chuyển khoản bằng app ngân hàng. Dành cho người Việt Nam." : i == iKofi ? (L ? "Mod miễn phí. Ủng hộ một ly cà phê nếu bạn thích." : "The mod is free. Buy me a coffee if you like it.") : ((i == K_Steady || i == K_SteadyAt) && g_light == -1) || (i >= 0 && ROWS[i].page == 5 && g_ground == -1) ? (L ? "Bản game này không cho chỉnh phần này." : "This port does not allow it.") : L ? ROWS[i].tipVi : ROWS[i].tipEn, LF, y + 26, 14, cText);
+    Tip(i == iTabs ? (L ? "Trái, phải để đổi trang. Phím Tab cũng được." : "Left and right change the page. So does the Tab key.") : i == iMode ? (L ? "Chỉ giọt nước, chỉ đĩa tròn NFS, hoặc cả hai cùng lúc." : "Only drops, only the round NFS discs, or both at once.") : i == iPreset ? (L ? "Bốn kiểu pha sẵn, chọn xong vẫn chỉnh tiếp được." : "Four ready mixes. Every slider can be changed after.") : i == iLanguage ? "English / Tiếng Việt" : i == iDiscord ? (L ? "Hỏi đáp, báo lỗi, bản mới. Mở trong trình duyệt." : "Help, bug reports and new versions. Opens in your browser.") : i == iQr ? "Chuyển khoản bằng app ngân hàng. Dành cho người Việt Nam." : i == iKofi ? (L ? "Mod miễn phí. Ủng hộ một ly cà phê nếu bạn thích." : "The mod is free. Buy me a coffee if you like it.") : ((i == K_Steady || i == K_SteadyAt) && g_light == -1) || (i >= 0 && ROWS[i].page == 5 && g_ground == -1) ? (L ? "Bản game này không cho chỉnh phần này." : "This port does not allow it.") : L ? ROWS[i].tipVi : ROWS[i].tipEn, LF, y + 26, RT - LF);
     const char *act = i <= iDiscord ? (L ? "mở" : "open") : i < 0 ? (L ? "tiếp" : "next") : ROWS[i].kind == 's' ? (L ? "bật tắt" : "switch") : (L ? "mặc định" : "default"); const char *K[4] = {L ? "Chuột, phím" : "Mouse, arrows", "Enter", "Tab", "Backspace"}, *D[4] = {L ? "chỉnh" : "change", act, L ? "trang" : "page", L ? "đóng" : "close"};
-    x = LF; for (int n = 0; n < 4; n++) { const float w = Wide(K[n], 13) + 18; Box(x, y + 52, w, 26, 7, cTrack); Txt(K[n], x + w / 2, y + 65, 13, cWhite, 1); x += w + 7; Txt(D[n], x, y + 65, 13.5f, cDim); x += Wide(D[n], 13.5f) + 12; }
+    x = LF; float fz = 13, sum; for (;; fz -= 0.5f) { sum = 0; for (int n = 0; n < 4; n++) sum += Wide(K[n], fz) + Wide(D[n], fz); if (sum + 4 * 14 + 4 * 6 + 3 * 9 <= RT - LF || fz <= 9) break; }
+    for (int n = 0; n < 4; n++) { const float w = Wide(K[n], fz) + 14; Box(x, y + 52, w, 26, 7, cTrack); Txt(K[n], x + w / 2, y + 65, fz, cWhite, 1); x += w + 6; Txt(D[n], x, y + 65, fz, cDim); x += Wide(D[n], fz) + 9; }
     if (g_qr && L) {
         const float qx = QX, qy = PY, wx = qx + 24, wy = qy + 62; Box(qx, qy, QW, QH, 16, cGround); Rim(qx, qy, QW, QH, 16, cBorder); Txt("Ủng hộ tác giả", wx, qy + 32, 19, cWhite);
         { const bool h = In(qx + QW - 52, qy + 14, 32, 32); Box(qx + QW - 52, qy + 14, 32, 32, 8, h ? cLift : 0x3A4D6880); Txt("X", qx + QW - 36, qy + 30, 14, h ? cWhite : cText, 1); if (h && mo.hit) g_qr = false; }
@@ -197,14 +203,26 @@ static void Exposure() {
     if (wait || hi - lo < 0.01f) return;
     const float at = lo + (hi - lo) * V[K_SteadyAt], a = lo + (at - lo) * s, b = hi + (at - hi) * s; static float la = 0, lb = 0; if (!held || a != la || b != lb) { la = a; lb = b; vh.tcSet(MIN, a); vh.tcSet(MAX, b); } held = true; if (t - logged > 60) { logged = t; Log("exposure: the game's %.2f to %.2f, held to %.2f to %.2f", lo, hi, a, b); }
 }
-static bool AddonStart(); static void OnFrame(const Present12 *, void *);
+static bool AddonStart(); static bool OnFrame(const Present12 *);
+static void ViseLook(); static std::atomic<int> g_vise{0};      // VISE: 1 waiting to stand in front of Present, 2 in place, -1 no way
 static std::atomic<int> g_reshade{0};      // 0 still looking, 1 it is here, -1 it is not
+static bool Hook(); static std::atomic<bool> g_hooked{false}, g_down{false};
 static DWORD WINAPI Quiet(void *) {
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+    // Some launchers (VODKA with VISE) load the mods before ViceHook.dll is in the game: wait for it, however long the start takes
+    for (int n = 0; !g_hooked; n++) { if (GetModuleHandleW(L"ViceHook.dll")) { Sleep(300); Hook(); } FlushLog(); if (!g_hooked) { if (n == 240) Log("still no ViceHook.dll in this game: Rain Lens needs ViceHook or VISE"); Sleep(n < 2400 ? 250 : 2000); } }
     for (int n = 0;; n++) { if (!g_reshade) { if (reshade::internal::get_reshade_module_handle()) g_reshade = 1; else if (n > 40) g_reshade = -1; } if (!g_ground && n % 8 == 7) { if (unsigned char *p = Road::Find()) { g_game = p; g_ground = 1; } else if (n > 240) { g_ground = -1; Log("wet roads: this is not GTA VI 1.0.2.1, left alone"); } }
+        if (g_vise == 1 && n % 5 == 0) ViseLook();
         if (g_dirty && Now() - g_dirtyAt > 0.8) { g_dirty = false; Save(); } FlushLog(); Sleep(g_reshade ? 400 : 250); }
 }
-static void Own() { if (vh.present) g_present = vh.present(OnFrame, nullptr); if (g_present) { g_mode = OWN; Log("drawing by itself on the game's picture (no ReShade)"); } else { g_mode = OWN; g_error = "this ViceHook has no way to the game's picture"; Log("presentRegister %s", vh.present ? "refused" : "missing"); } g_modeAt = Now(); }
+static void OnPresent12(const Present12 *p, void *) { OnFrame(p); }
+static void Own() {
+    if (vh.present) g_present = vh.present(OnPresent12, nullptr); g_mode = OWN; g_modeAt = Now(); if (g_present) { Log("drawing by itself on the game's picture (no ReShade)"); return; }
+    if (GetModuleHandleW(L"vise_core.dll")) { if (Own12::o_present) { Own12::off = false; g_vise = 2; } else { g_vise = 1; Log("VISE's ViceHook does not hand out the picture: Rain Lens takes it itself once VISE draws"); } return; }
+    g_error = "this ViceHook has no way to the game's picture"; Log("presentRegister %s", vh.present ? "refused" : "missing"); }
+static void ViseLook() {
+    static int n = 0; const int k = Own12::Start(OnFrame); if (k == 1) { g_vise = 2; Log("VISE: in front of Present, drawing by itself (no ReShade)"); return; } if (k == 0 && ++n < 60) return;
+    g_vise = -1; g_error = k < 0 ? "no way to the game's picture with VISE" : "set frame_gen_compat = auto in vise.ini"; Log("VISE: %s", k < 0 ? "the tables of Direct3D were not found" : "it keeps away from the picture (frame_gen_compat = safe, or its overlay is off), so the drops cannot be drawn"); }
 
 static void Script() {
     const bool ok = vh.exists(kRain) && vh.exists(kCam) && vh.exists(kRot), probe = vh.exists(kProbe) && vh.exists(kHit) && vh.exists(kPed), first = vh.exists(kFirst), car = vh.exists(kSpeed) && vh.exists(kInCar) && vh.exists(kPed), use = vh.exists(kUsing); const uint64_t probeId = vh.exists(kProbeA) ? kProbeA : kProbe; int probing = 0; double worst = 0, sum = 0; int frames = 0; InStart();
@@ -264,13 +282,13 @@ static bool Frame(float aspect) {
 // The renderer is made on a thread of its own as soon as the first picture is seen (while the game still loads), never in the middle of the drive
 static std::atomic<Fx12 *> g_ready{nullptr}; static std::atomic<bool> g_making{false};
 static DWORD WINAPI MakeFx(void *v) { auto p = (Present12 *)v; auto f = new Fx12; const double t = Now(); if (f->Make(*p)) { Log("renderer ready after %.0f ms on its own thread, colour space %d (1 SDR, 2 scRGB, 3 HDR10)", (Now() - t) * 1000, f->space); g_ready = f; } else { g_error = f->error; Log("can't draw: %s", f->error); } p->device->Release(); if (p->swapChain) p->swapChain->Release(); delete p; g_making = false; return 0; }
-static void OnFrame(const Present12 *p, void *) {
-    if (!p || p->size < sizeof(Present12) || p->height < 200) return; const double t = Now(); static Fx12 *cur = nullptr; const bool on = Frame((float)p->width / p->height);
+static bool OnFrame(const Present12 *p) {
+    if (!p || p->size < sizeof(Present12) || p->height < 200) return false; bool drew = false; const double t = Now(); static Fx12 *cur = nullptr; const bool on = Frame((float)p->width / p->height);
     if (!g_error && !(cur && cur->Fits(*p))) {
         Fx12 *f = g_ready; if (f && f->Fits(*p)) cur = f;
         else if (!g_making) { g_making = true; Log("the game's picture: %d x %d, format %u", p->width, p->height, p->format); auto c = new Present12(*p); c->device->AddRef(); if (c->swapChain) c->swapChain->AddRef(); if (HANDLE h = CreateThread(nullptr, 0, MakeFx, c, 0, nullptr)) CloseHandle(h); } }
-    if (on && cur && cur->Fits(*p) && !g_error) { int n = 0; for (auto s : CB_SIZES) n += s; cur->Draw(*p, g_cb, n, g_sim.out); static bool drawn = false; if (!drawn) { drawn = true; Log("first drops drawn"); } }
-    const double d = Now() - t; if (d > g_drawWorst) g_drawWorst = d;
+    if (on && cur && cur->Fits(*p) && !g_error) { drew = true; int n = 0; for (auto s : CB_SIZES) n += s; cur->Draw(*p, g_cb, n, g_sim.out); static bool drawn = false; if (!drawn) { drawn = true; Log("first drops drawn"); } }
+    const double d = Now() - t; if (d > g_drawWorst) g_drawWorst = d; return drew;
 }
 
 // ---- ReShade ----
@@ -311,20 +329,36 @@ static bool AddonStart() {
     reshade::register_event<reshade::addon_event::reshade_present>(OnPresent); reshade::register_event<reshade::addon_event::reshade_reloaded_effects>(OnReload); reshade::register_event<reshade::addon_event::destroy_effect_runtime>(OnGone);
     reshade::register_overlay("Rain Lens", Panel); return true;
 }
-static bool Hook() {
-    HMODULE v = GetModuleHandleW(L"ViceHook.dll"); if (!v) v = LoadLibraryW(L"ViceHook.dll"); if (!v) return false;
+// ViceHook's reload key lets go of the mods and loads them again. The file stays in memory (the game still calls into it), so this only
+// puts everything to rest. The next load wakes it up, or a fresh copy takes over
+static void Down() {
+    if (g_down) return; g_down = true; Own12::off = true; if (g_vise == 1) g_vise = 0; if (g_present && vh.unpresent) vh.unpresent(g_present); g_present = 0;
+    if (vh.tcClear && g_light == 1) { vh.tcClear(Joaat("postfx_exposure_min")); vh.tcClear(Joaat("postfx_exposure_max")); } InSet(false); g_open = false; g_road.Back(); if (vh.unkey) vh.unkey(OnKey); if (vh.unreg) vh.unreg(g_me);
+    if (g_addon) { reshade::unregister_overlay("Rain Lens", Panel); reshade::unregister_addon(g_me); g_addon = false; } g_mode = NONE; Log("put to rest by a reload");
+}
+static bool HookNow() {
+    HMODULE v = GetModuleHandleW(L"ViceHook.dll"); if (!v) return false;
     auto g = [&](auto &f, const char *n) { f = reinterpret_cast<std::remove_reference_t<decltype(f)>>(reinterpret_cast<void *>(GetProcAddress(v, n))); return f != nullptr; };
     if (!(g(vh.reg, "scriptRegister") & g(vh.unreg, "scriptUnregister") & g(vh.wait, "scriptWait") & g(vh.init, "nativeInit") & g(vh.push, "nativePush64") & g(vh.call, "nativeCall") & g(vh.exists, "nativeExists"))) { Log("this ViceHook.dll lacks a function that Rain Lens needs"); return true; }
     if (g(vh.key, "keyboardHandlerRegister")) vh.key(OnKey); g(vh.unkey, "keyboardHandlerUnregister"); g(vh.note, "showNotification"); g(vh.rect, "drawRect"); g(vh.text, "drawText"); g(vh.width, "getTextWidth"); g(vh.poly, "drawPoly"); g(vh.grad, "drawGradient"); g(vh.block, "blockGameKey"); g(vh.blockIn, "blockGameInput"); g(vh.present, "presentRegister"); g(vh.unpresent, "presentUnregister"); g(vh.mouse, "getMouseState"); g(vh.tcGet, "timecycleVarGet"); g(vh.tcSet, "timecycleVarSet"); g(vh.tcClear, "timecycleVarClear"); g(vh.own, "inputOwnerPush"); g(vh.disown, "inputOwnerPop");
-    CloseHandle(CreateThread(nullptr, 0, Quiet, nullptr, 0, nullptr)); vh.reg(g_me, Script); Log("Rain Lens " VERSION " loaded, menu key %d", g_key.load()); return true;
+    void (*gone)(HMODULE, void (*)()) = nullptr; if (g(gone, "unloadHandlerRegister")) gone(g_me, Down);
+    vh.reg(g_me, Script); wchar_t w[MAX_PATH] = L""; char u[700] = ""; GetModuleFileNameW(v, w, MAX_PATH); WideCharToMultiByte(CP_UTF8, 0, w, -1, u, sizeof u, nullptr, nullptr);
+    Log("Rain Lens " VERSION " joined %.500s, menu key %d", u, g_key.load()); void (*say)(const char *) = nullptr; if (g(say, "logLine")) say("Rain Lens " VERSION " is ready"); return true;
 }
-BOOL WINAPI DllMain(HMODULE m, DWORD why, LPVOID res) {
-    if (why == DLL_PROCESS_ATTACH) {
-        g_me = m; DisableThreadLibraryCalls(m); GetModuleFileNameW(m, g_dir, MAX_PATH); if (wchar_t *s = wcsrchr(g_dir, L'\\')) s[1] = 0; Load();
-        if (!Hook()) Log("ViceHook.dll is not loaded: the drops need it to know the weather");
-    } else if (why == DLL_PROCESS_DETACH && !res) {
-        if (g_present && vh.unpresent) vh.unpresent(g_present); if (vh.tcClear && g_light == 1) { vh.tcClear(Joaat("postfx_exposure_min")); vh.tcClear(Joaat("postfx_exposure_max")); } InSet(false); g_road.Back(); if (vh.unkey) vh.unkey(OnKey); if (vh.unreg) vh.unreg(m);
-        if (g_addon) { reshade::unregister_overlay("Rain Lens", Panel); reshade::unregister_addon(m); }
-    }
+// Once only, whoever comes first: the load itself, the quiet thread or ViceHookOnLoad
+static bool Hook() { static SRWLOCK l = SRWLOCK_INIT; AcquireSRWLockExclusive(&l); if (!g_hooked && HookNow()) g_hooked = true; const bool ok = g_hooked; ReleaseSRWLockExclusive(&l); return ok; }
+// Where the mod was installed. A reload may run a copy out of a temporary folder; the settings stay with the original
+static void Home() {
+    GetModuleFileNameW(g_me, g_dir, MAX_PATH); if (wchar_t *e = wcsrchr(g_dir, L'\\')) e[1] = 0; wchar_t *hot = wcsstr(g_dir, L"\\.vise-hot"); if (hot) { hot[1] = 0; return; } if (!wcsstr(g_dir, L"\\Temp\\")) return;
+    for (int i = 0; i < 2; i++) { wchar_t d[MAX_PATH], t[MAX_PATH]; if (!GetModuleFileNameW(i ? nullptr : GetModuleHandleW(L"ViceHook.dll"), d, MAX_PATH)) continue; if (wchar_t *e = wcsrchr(d, L'\\')) e[1] = 0;
+        for (const wchar_t *sub : {L"", L"mods\\"}) { swprintf(t, MAX_PATH, L"%ls%lsRainLens.asi", d, sub); if (GetFileAttributesW(t) != INVALID_FILE_ATTRIBUTES) { swprintf(g_dir, MAX_PATH, L"%ls%ls", d, sub); return; } } } }
+// VISE looks for this name to know that a mod draws through ViceHook. Without it VISE skips that drawing next to frame generation
+extern "C" __declspec(dllexport) void ViceHookOnLoad() {
+    static bool seen = false; if (seen && g_hooked && !g_down) Down();      // loaded again without a word before it: start clean
+    seen = true; if (g_down) { g_down = false; g_hooked = false; Log("awake again"); } Hook(); }
+BOOL WINAPI DllMain(HMODULE m, DWORD why, LPVOID) {
+    if (why == DLL_PROCESS_ATTACH) { HMODULE me; GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCWSTR)(void *)Home, &me);
+        g_me = m; DisableThreadLibraryCalls(m); Home(); Load();
+        if (!Hook()) Log("Rain Lens " VERSION " is loaded before ViceHook.dll: waiting for it"); if (HANDLE h = CreateThread(nullptr, 0, Quiet, nullptr, 0, nullptr)) CloseHandle(h); }
     return TRUE;
 }

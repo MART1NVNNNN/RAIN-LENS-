@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Rain Lens 1.0.0
+title Rain Lens 1.1.1
 set "HERE=%~dp0"
 set "N=0"
 set "RUN="
@@ -54,7 +54,7 @@ if not exist "%M%\ViceHook.dll" if not exist "%M%\..\ViceHook.dll" echo Note: th
 if not exist "%M%\RainLens.asi" goto copy
 set "VER="
 if exist "%B%\installed.txt" set /p VER=<"%B%\installed.txt"
-if "%VER%"=="1.0.0" goto copy
+if "%VER%"=="1.1.1" goto copy
 if not exist "%B%\" mkdir "%B%"
 copy /y "%M%\RainLens.asi" "%B%\RainLens.asi.bak" >nul
 if errorlevel 1 ( echo ERROR: the backup failed, nothing was changed. & goto stop )
@@ -63,7 +63,7 @@ if exist "%M%\RainLens.ini" copy /y "%M%\RainLens.ini" "%B%\RainLens.ini.bak" >n
 copy /y "%HERE%files\RainLens.asi" "%M%\RainLens.asi" >nul
 if errorlevel 1 ( echo ERROR: could not copy RainLens.asi. & goto stop )
 if not exist "%B%\" mkdir "%B%"
->"%B%\installed.txt" echo 1.0.0
+>"%B%\installed.txt" echo 1.1.1
 if not defined SH goto noshader
 copy /y "%HERE%files\RainLens.fx" "%SH%\RainLens.fx" >nul
 if errorlevel 1 ( echo ERROR: could not copy RainLens.fx. & goto stop )
